@@ -73,15 +73,15 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/images/brand/favicon.svg",
+        url: "/images/brand/favicon.svg?v=nm",
         type: "image/svg+xml",
       },
       {
-        url: "/favicon.ico",
+        url: "/favicon.ico?v=nm",
         sizes: "any",
       },
     ],
-    shortcut: "/images/brand/favicon.svg",
+    shortcut: "/favicon.ico?v=nm",
   },
 };
 
