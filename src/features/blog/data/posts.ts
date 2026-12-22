@@ -1,8 +1,14 @@
-import fs from "fs";
+/// <reference types="vite/client" />
+
 import matter from "gray-matter";
-import path from "path";
 
 import type { Post, PostMetadata } from "@/features/blog/types/post";
+
+const mdxFiles = import.meta.glob("../content/*.mdx", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
 
 function parseFrontmatter(fileContent: string) {
   const file = matter(fileContent);
@@ -13,22 +19,11 @@ function parseFrontmatter(fileContent: string) {
   };
 }
 
-function getMDXFiles(dir: string) {
-  return fs.readdirSync(dir).filter((file) => path.extname(file) === ".mdx");
-}
-
-function readMDXFile(filePath: string) {
-  const rawContent = fs.readFileSync(filePath, "utf-8");
-  return parseFrontmatter(rawContent);
-}
-
-function getMDXData(dir: string) {
-  const mdxFiles = getMDXFiles(dir);
-
-  return mdxFiles.map<Post>((file) => {
-    const { metadata, content } = readMDXFile(path.join(dir, file));
-
-    const slug = path.basename(file, path.extname(file));
+function getMDXData(): Post[] {
+  return Object.entries(mdxFiles).map(([filePath, rawContent]) => {
+    const { metadata, content } = parseFrontmatter(rawContent);
+    const fileName = filePath.split("/").pop() ?? filePath;
+    const slug = fileName.replace(/\.mdx$/, "");
 
     return {
       metadata,
@@ -39,17 +34,15 @@ function getMDXData(dir: string) {
 }
 
 export function getAllPosts() {
-  return getMDXData(path.join(process.cwd(), "src/features/blog/content")).sort(
-    (a, b) => {
-      if (a.metadata.pinned && !b.metadata.pinned) return -1;
-      if (!a.metadata.pinned && b.metadata.pinned) return 1;
+  return getMDXData().sort((a, b) => {
+    if (a.metadata.pinned && !b.metadata.pinned) return -1;
+    if (!a.metadata.pinned && b.metadata.pinned) return 1;
 
-      return (
-        new Date(b.metadata.createdAt).getTime() -
-        new Date(a.metadata.createdAt).getTime()
-      );
-    }
-  );
+    return (
+      new Date(b.metadata.createdAt).getTime() -
+      new Date(a.metadata.createdAt).getTime()
+    );
+  });
 }
 
 export function getPostBySlug(slug: string) {

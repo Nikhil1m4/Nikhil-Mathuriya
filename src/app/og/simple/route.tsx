@@ -1,16 +1,21 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+/// <reference types="vite/client" />
 
 import { ImageResponse } from "next/og";
+
+import robotoCondensedDataUrl from "@/assets/fonts/RobotoCondensed-Medium.ttf?inline";
+
+function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
+  const base64 = dataUrl.split(",")[1] ?? "";
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return bytes.buffer;
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
   const title = searchParams.get("title");
 
-  const robotoCondensedMedium = await readFile(
-    join(process.cwd(), "src/assets/fonts/RobotoCondensed-Medium.ttf")
-  );
+  const robotoCondensedMedium = dataUrlToArrayBuffer(robotoCondensedDataUrl);
 
   return new ImageResponse(
     (

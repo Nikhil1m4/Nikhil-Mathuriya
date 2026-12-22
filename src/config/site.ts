@@ -26,8 +26,9 @@ export const MAIN_NAV: NavItem[] = [
 ];
 
 export const GITHUB_USERNAME = "Nikhil1m4";
-export const SOURCE_CODE_GITHUB_REPO = "Nikhil1m4/my_portfolio";
-export const SOURCE_CODE_GITHUB_URL = "https://github.com/Nikhil1m4/my_portfolio";
+export const SOURCE_CODE_GITHUB_REPO = "Nikhil1m4/Nikhil-Mathuriya";
+export const SOURCE_CODE_GITHUB_URL =
+  "https://github.com/Nikhil1m4/Nikhil-Mathuriya";
 
 export const UTM_PARAMS = {
   utm_source: "nikhil_portfolio",

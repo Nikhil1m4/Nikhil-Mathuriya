@@ -12,7 +12,7 @@ export async function StarsCount() {
       next: { revalidate: 86400 }, // Cache for 1 day (86400 seconds)
     }
   );
-  const json = await data.json();
+  const json = (await data.json()) as { stargazers_count?: number };
 
   const stargazers_count = json?.stargazers_count ?? -1;
 

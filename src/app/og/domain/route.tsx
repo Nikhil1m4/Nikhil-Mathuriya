@@ -1,7 +1,15 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+/// <reference types="vite/client" />
 
 import { ImageResponse } from "next/og";
+
+import magistralMediumDataUrl from "@/assets/fonts/Magistral-Medium.ttf?inline";
+import robotoMediumDataUrl from "@/assets/fonts/Roboto-Medium.ttf?inline";
+
+function dataUrlToArrayBuffer(dataUrl: string): ArrayBuffer {
+  const base64 = dataUrl.split(",")[1] ?? "";
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  return bytes.buffer;
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -9,13 +17,9 @@ export async function GET(request: Request) {
   const domain = searchParams.get("domain");
   const isForSale = searchParams.get("sale") === "true";
 
-  const magistralMedium = await readFile(
-    join(process.cwd(), "src/assets/fonts/Magistral-Medium.ttf")
-  );
+  const magistralMedium = dataUrlToArrayBuffer(magistralMediumDataUrl);
 
-  const robotoMedium = await readFile(
-    join(process.cwd(), "src/assets/fonts/Roboto-Medium.ttf")
-  );
+  const robotoMedium = dataUrlToArrayBuffer(robotoMediumDataUrl);
 
   return new ImageResponse(
     (

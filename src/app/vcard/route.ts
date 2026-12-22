@@ -1,6 +1,4 @@
 import { NextResponse } from "next/server";
-import sharp from "sharp";
-import VCard from "vcard-creator";
 
 import { USER } from "@/features/profile/data/user";
 import { decodeEmail, decodePhoneNumber } from "@/utils/string";
@@ -8,32 +6,39 @@ import { decodeEmail, decodePhoneNumber } from "@/utils/string";
 export const dynamic = "force-static";
 
 export async function GET() {
-  const card = new VCard();
-
-  card
-    .addName(USER.lastName, USER.firstName)
-    .addAddress(USER.address)
-    .addEmail(decodeEmail(USER.email))
-    .addURL(USER.website);
+  const lines: string[] = [
+    "BEGIN:VCARD",
+    "VERSION:3.0",
+    `N:${USER.lastName};${USER.firstName};;;`,
+    `FN:${USER.displayName}`,
+    `ADR;TYPE=HOME:;;${USER.address};;;;`,
+    `EMAIL;TYPE=INTERNET:${decodeEmail(USER.email)}`,
+    `URL:${USER.website}`,
+  ];
 
   if (USER.phoneNumber) {
-    card.addPhoneNumber(decodePhoneNumber(USER.phoneNumber));
+    lines.push(`TEL;TYPE=CELL:${decodePhoneNumber(USER.phoneNumber)}`);
+  }
+
+  if (USER.jobs.length > 0) {
+    const primary = USER.jobs[0];
+    lines.push(`ORG:${primary.company}`);
+    lines.push(`TITLE:${primary.title}`);
   }
 
   const photo = await getVCardPhoto(USER.avatar);
   if (photo) {
-    card.addPhoto(photo.image, photo.mine);
+    lines.push(
+      `PHOTO;ENCODING=b;TYPE=${photo.mime.toUpperCase()}:${photo.image}`
+    );
   }
 
-  if (USER.jobs.length > 0) {
-    const company = USER.jobs[0];
-    card.addCompany(company.company).addJobtitle(company.title);
-  }
+  lines.push("END:VCARD");
 
-  return new NextResponse(card.toString(), {
+  return new NextResponse(lines.join("\r\n"), {
     status: 200,
     headers: {
-      "Content-Type": "text/x-vcard",
+      "Content-Type": "text/x-vcard; charset=utf-8",
       "Content-Disposition": `attachment; filename=${USER.username}-vcard.vcf`,
     },
   });
@@ -42,46 +47,22 @@ export async function GET() {
 async function getVCardPhoto(url: string) {
   try {
     const res = await fetch(url);
+    if (!res.ok) return null;
 
-    if (!res.ok) {
-      return null;
-    }
-
-    const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.length === 0) {
-      return null;
-    }
+    const buffer = new Uint8Array(await res.arrayBuffer());
+    if (buffer.length === 0) return null;
 
     const contentType = res.headers.get("Content-Type") || "";
-    if (!contentType.startsWith("image/")) {
-      return null;
-    }
+    if (!contentType.startsWith("image/")) return null;
 
-    const jpegBuffer = await convertImageToJpeg(buffer);
-    const image = jpegBuffer.toString("base64");
+    const mime =
+      contentType.split("/")[1]?.split(";")[0]?.toLowerCase() || "jpeg";
 
     return {
-      image,
-      mine: "jpeg",
+      image: Buffer.from(buffer).toString("base64"),
+      mime,
     };
   } catch {
     return null;
-  }
-}
-
-async function convertImageToJpeg(imageBuffer: Buffer): Promise<Buffer> {
-  try {
-    const jpegBuffer = await sharp(imageBuffer)
-      .jpeg({
-        quality: 90,
-        progressive: true,
-        mozjpeg: true,
-      })
-      .toBuffer();
-
-    return jpegBuffer;
-  } catch (error) {
-    console.error("Error converting image to JPEG:", error);
-    throw error;
   }
 }

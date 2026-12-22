@@ -1,7 +1,6 @@
 import { GeistMono } from "geist/font/mono";
 import {
   Caveat as FontHandwriting,
-  // IBM_Plex_Mono as FontMono,
   IBM_Plex_Sans as FontSans,
 } from "next/font/google";
 
